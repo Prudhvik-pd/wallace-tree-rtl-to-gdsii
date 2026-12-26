@@ -11,19 +11,24 @@
 
 set RTL_PATH ../rtl
 
-set PDK_LIB /home/administrator/vlsi/cadence/scl/SCLPDK/scl_pdk/stdlib/fs120/liberty/lib_flow_ff
 
 set REPORTS_PATH ../io/reports_syn_io
 set OUTPUTS_PATH ../io/syn_io
 
 set SDC_PATH ../constraints
 set LOGS_PATH ../io/logs_io
+set PDK_LIB /home/administrator/vlsi/cadence/scl/SCLPDK/scl_pdk/stdlib/fs120/liberty/lib_flow_ss
 
-#####--- setting up libraries ---###############
+set IO_LIB /home/administrator/vlsi/cadence/scl/SCLPDK/scl_pdk/iolib/cio250/synopsys/2002.05/models/tsl18cio250_max.lib
 
 set_db init_lib_search_path $PDK_LIB
 
-set_db library $PDK_LIB/tsl18fs120_scl_ss.lib
+set_db library [list \
+    $PDK_LIB/tsl18fs120_scl_ss.lib \
+    $IO_LIB \
+]
+#####--- setting up libraries ---###############
+
 
 ############ -- output directory setups------####################3
 
@@ -124,17 +129,15 @@ report_area > $REPORTS_PATH/area.rpt
 
 report power >$REPORTS_PATH/power.rpt
 
-# Register � Register
+# Register ¿ Register
 report_timing -group f2f -max_paths 10 \
 > $REPORTS_PATH/timing_f2f.rpt
 
-# Input � Register
+# Input ¿ Register
 report_timing -group i2f -max_paths 10 \
 > $REPORTS_PATH/timing_i2f.rpt
 
-# Register � Output
+# Register ¿ Output
 report_timing -group f2o -max_paths 10 \
 > $REPORTS_PATH/timing_f2o.rpt
-exit
 
- 
