@@ -1,1 +1,197 @@
 
+# Physical Design – Wallace Tree Multiplier
+
+This directory contains the physical implementation flow of an 8-bit, three-stage pipelined Wallace Tree Multiplier using Cadence Innovus and SCL 180nm technology.
+
+The implementation covers floorplanning, I/O pad placement, power planning, standard cell placement, clock tree synthesis, routing and post-route timing optimization.
+
+## 1. Design Specifications
+
+| Parameter | Specification |
+|---|---|
+| Technology | SCL 180nm |
+| Top Module | chip_top_pad_frame |
+| Standard Cell Library | FS120 |
+| I/O Pad Library | CIO150 |
+| Metal Layers | 4 |
+| Target Clock Period | 7.7 ns |
+| Target Frequency | 129.87 MHz |
+| Physical Design Tool | Cadence Innovus 20.14 |
+| Timing Analysis | MMMC with OCV |
+
+## 2. Physical Design Flow
+
+- Design initialization
+- MMMC configuration
+- Floorplanning
+- Manual I/O pad placement
+- Power planning
+- Standard cell placement
+- Pre-CTS optimization
+- Clock Tree Synthesis (CTS)
+- Post-CTS setup and hold optimization
+- Global and detailed routing
+- Post-route optimization
+- Design rule and connectivity checks
+- GDSII, DEF, netlist and SPEF generation
+
+## 3. Floorplanning
+
+The initial core area was estimated using the post-synthesis area with an additional 25% area margin to accommodate routing and optimization.
+
+| Parameter | Value |
+|---|---:|
+| Post-Synthesis Area | 27,481.89 µm² |
+| Estimated Core Area | 34,352.36 µm² |
+| Core Width | 166.32 µm |
+| Core Height | 207.20 µm |
+| Die Width | 707.28 µm |
+| Die Height | 748.16 µm |
+| Initial Placement Density | 56.23% |
+| Final Placement Density | 56.89% |
+
+A rectangular floorplan was selected considering standard cell utilization, I/O pad dimensions, power ring spacing and routing requirements.
+
+## 4. I/O Pad Planning
+
+Manual I/O pad placement was performed using the CIO150 library. The design uses a serial interface to reduce the number of external signal pads.
+
+| Side | Pad Assignment |
+|---|---|
+| Bottom | Serial Input, Start/Done |
+| Top | VDD, VSS |
+| Left | Clock, Clock Buffer, Reset |
+| Right | Serial Output, VDDO, VSSO |
+
+### I/O Pad Specifications
+
+| Parameter | Value |
+|---|---:|
+| Pad Width | 65 µm |
+| Pad Depth | 250 µm |
+| Pad Pitch | 80 µm |
+| Corner Cells | 4 |
+| External Signal Pads | 5 |
+| Clock Buffer Cells | 1 |
+| Power and Ground Pads | 4 |
+
+I/O filler cells were inserted between adjacent pads to complete the pad ring. Corner cell orientations were adjusted based on the physical layout of the library cells.
+
+## 5. Power Planning
+
+Four separate supply nets were maintained for the core and I/O circuitry.
+
+| Supply Net | Purpose |
+|---|---|
+| VDD | Core Power |
+| VSS | Core Ground |
+| VDDO | I/O Power |
+| VSSO | I/O Ground |
+
+The core power ring was implemented using M3 and TOP_M layers. Special routing was performed to connect the core power pads, power rings and standard cell power rails.
+
+## 6. MMMC Configuration
+
+Multi-Mode Multi-Corner analysis was configured to evaluate setup and hold timing under different operating conditions.
+
+| Analysis | Standard Cell Corner | I/O Corner | RC Corner |
+|---|---|---|---|
+| Setup | Slow-Slow (SS) | Maximum | RC_TYP |
+| Hold | Fast-Fast (FF) | Minimum | RC_TYP |
+
+A functional constraint mode was used with a clock period of 7.7 ns.
+
+## 7. Implementation Results
+
+### Stage-Wise QoR
+
+| Implementation Stage | Setup WNS (ns) | TNS (ns) | Instances | Density |
+|---|---:|---:|---:|---:|
+| Placement | — | — | 582 | 56.23% |
+| Pre-CTS Optimization | +1.447 | 0 | 585 | 56.33% |
+| CTS | +1.435 | 0 | 589 | 56.89% |
+| Post-CTS Optimization | +1.435 | 0 | 589 | 56.89% |
+| Post-Route Optimization | +1.404 | 0 | 589 | 56.89% |
+
+### Final Post-Route Results
+
+| Parameter | Result |
+|---|---:|
+| Setup WNS | +1.404 ns |
+| Hold WNS | +0.045 ns |
+| Setup TNS | 0 ns |
+| Final Instance Count | 589 |
+| Standard Cell Area | 19,606 µm² |
+| Final Placement Density | 56.89% |
+| Innovus Routing DRC Violations | 0 |
+| Maximum Transition Violations | 0 |
+| Maximum Capacitance Violations | 0 |
+
+Setup and hold timing requirements were met under the configured analysis conditions.
+
+## 8. Challenges and Optimizations
+
+### High Placement Density
+
+The initial implementation reached a placement density of 93.22% after post-route hold optimization, leaving limited space for additional optimization.
+
+The floorplan was revised to provide more placement and routing resources. The final implementation achieved a placement density of 56.89%.
+
+### Clock Latency and Hold Timing
+
+During the initial post-route analysis, a hold violation of -0.249 ns was observed.
+
+Full clock path analysis identified an asymmetric source latency adjustment between the launch and capture paths. The automatic clock latency update was investigated and disabled for the selected clock reference.
+
+```tcl
+set_db cts_update_clock_latency false
+```
+
+The revised implementation achieved a positive hold slack of 0.045 ns.
+
+### I/O Pad Ring Connectivity
+
+I/O pad and corner cell orientations were reviewed using Calibre DESIGNrev. The merged GDSII layout was visually inspected to examine power rail alignment through the filler and corner cells.
+
+Innovus reported 22 unresolved power connectivity violations. Further verification using the foundry LVS rule deck is required to establish electrical continuity.
+
+## 9. Generated Outputs
+
+- Routed Verilog Netlist
+- Design Exchange Format (DEF)
+- GDSII Layout
+- Standard Parasitic Exchange Format (SPEF)
+- Setup and Hold Timing Reports
+- Area and Power Reports
+- Design Rule Check Reports
+- Connectivity Reports
+
+## 10. Verification Status
+
+| Verification Check | Status |
+|---|---|
+| Floorplanning | Completed |
+| I/O Pad Placement | Completed |
+| Standard Cell Placement | Completed |
+| Clock Tree Synthesis | Completed |
+| Routing | Completed |
+| Post-Route Setup Timing | Met |
+| Post-Route Hold Timing | Met |
+| Innovus Routing DRC | Passed |
+| Power Connectivity | Pending Verification |
+
+
+## 11. Tools Used
+
+- Cadence Genus – Logic Synthesis
+- Cadence Innovus – Physical Design
+- Cadence Tempus – Static Timing Analysis
+- Siemens Calibre DESIGNrev – GDSII Layout Inspection
+
+## Note
+
+This project was developed as an academic RTL-to-GDSII implementation using SCL 180nm technology.
+
+Foundry-specific PDK files, technology libraries and proprietary verification decks are excluded from this repository.
+
+Full physical verification and tapeout signoff remain pending due to the unavailability of foundry verification rule decks.
